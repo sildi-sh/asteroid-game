@@ -32,10 +32,10 @@ public class GameScene {
         final List<Double> initialSizes = new ArrayList<>();
 
 
-        Player player = new Player(300, 250, 25, Color.WHITE, 5.0);
-        Asteroid a1 = new Asteroid(200.0, 400.0, 50.0, 1.0, Color.GRAY, 7);
-        Asteroid a2 = new Asteroid(300.0, 200.0, 70.0, 1.0, Color.GRAY, 6);
-        Asteroid a3 = new Asteroid(400.0, 500.0, 30.0, 1.0, Color.GRAY, 4);
+        Player player = new Player(300, 250, 25, Color.WHITE, 10.0);
+        Asteroid a1 = new Asteroid(200.0, 400.0, 50.0, 2.0, Color.GRAY, 7);
+        Asteroid a2 = new Asteroid(300.0, 200.0, 70.0, 2.0, Color.GRAY, 6);
+        Asteroid a3 = new Asteroid(400.0, 500.0, 30.0, 2.0, Color.GRAY, 4);
 
         entities.add(player);
         entities.add(a1);
@@ -83,13 +83,14 @@ public class GameScene {
         // Resize all entities in one loop
         scene.widthProperty().addListener((obs, oldVal, newVal) -> {
             double wRatio = newVal.doubleValue() / initialWidth;
-            double hRatio = newVal.doubleValue() / initialHeight;
+            double hRatio = scene.getHeight() / initialHeight;
 
             resizeEntities(entities, initialPositions, initialSizes, wRatio, hRatio);
+            rescaleSpeed(entities, initialSpeeds, wRatio, hRatio);
         });
 
         scene.heightProperty().addListener((obs, oldVal, newVal) -> {
-            double wRatio = newVal.doubleValue() / initialWidth;
+            double wRatio = scene.getWidth() / initialWidth; // ← fix
             double hRatio = newVal.doubleValue() / initialHeight;
 
             resizeEntities(entities, initialPositions, initialSizes, wRatio,hRatio);
