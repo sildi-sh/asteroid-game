@@ -1,6 +1,7 @@
 package application.scenes;
 
 import application.entities.Asteroid;
+import application.entities.Bullet;
 import application.entities.Entity;
 import application.entities.Player;
 import javafx.geometry.Point2D;
@@ -11,10 +12,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Shape;
 import javafx.stage.Stage;
 import javafx.animation.AnimationTimer;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.ArrayList;
-import java.util.List;
+
+import java.util.*;
 
 public class GameScene {
     private static final Set<KeyCode> activeKeys = new HashSet<>();
@@ -41,6 +40,14 @@ public class GameScene {
         stage.focusedProperty().addListener((obs, oldVal, newVal) -> {
             if (!newVal) activeKeys.clear();
         });
+
+        Bullet bullet1 = new Bullet(200, 200, 5, 7, Color.YELLOW, 0);
+        Bullet bullet2 = new Bullet(300, 300, 5, 7, Color.YELLOW, Math.PI);
+        Bullet bullet3 = new Bullet(400, 400, 5, 7, Color.YELLOW, Math.PI/2);
+
+        initEntity(bullet1, root, entities, initialPositions, initialSpeeds, initialSizes);
+        initEntity(bullet2, root, entities, initialPositions, initialSpeeds, initialSizes);
+        initEntity(bullet3, root, entities, initialPositions, initialSpeeds, initialSizes);
 
         //Start game
         startGame(width, height, root, scene, stage);
@@ -87,34 +94,41 @@ public class GameScene {
         return intersection.getBoundsInLocal().getWidth() > 0;
     }
 
-    private static void startGameAnimation(Player player, Scene scene, Stage stage) {
-        AnimationTimer timer = new AnimationTimer() {
+    private static void startGameAnimation(Player player, Scene scene, Stage stage, Pane root) {
+        new AnimationTimer() {
             @Override
             public void handle(long now) {
                 player.move(activeKeys);
                 player.rotate(activeKeys);
 
-                for (Entity e : entities) {
+                Iterator<Entity> iterator = entities.iterator();
+                while (iterator.hasNext()) {
+                    Entity e = iterator.next();
                     e.move();
                     e.wrapAround(scene.getWidth(), scene.getHeight());
+
+                    if (e instanceof Bullet && ((Bullet) e).isExpired()) {
+                        root.getChildren().remove(e.getShape());
+                        iterator.remove();
+                        continue;
+                    }
 
                     if (e instanceof Asteroid) {
                         if (checkCollision(player, e)) {
                             endGame(player, stage, scene);
                             this.stop();
-                            break;
+                            return;
                         }
                     }
                 }
             }
-        };
-        timer.start();
+        }.start();
     }
 
     private static void startGame(double width, double height, Pane root, Scene scene, Stage stage) {
         Player player = spawnPlayer(width, height, root, entities, initialPositions, initialSpeeds, initialSizes);
         spawnAsteroids(5, width, height, root, entities, initialPositions, initialSpeeds, initialSizes);
-        startGameAnimation(player, scene, stage);
+        startGameAnimation(player, scene, stage, root);
     }
 
     private static void endGame(Player player, Stage stage, Scene scene) {
