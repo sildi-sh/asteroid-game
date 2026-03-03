@@ -7,6 +7,14 @@ import java.util.Collections;
 import java.util.Set;
 
 public class Player extends Entity {
+    public boolean isDead() {
+        return dead;
+    }
+
+    public void setDead(boolean dead) {
+        this.dead = dead;
+    }
+
     private boolean dead;
     private final Set<KeyCode> MOVEMENT_KEYS = Set.of(KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT);
 

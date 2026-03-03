@@ -28,7 +28,7 @@ public class WelcomeScene {
         );
         startButton.setOnAction(e -> {
             System.out.println("Start button clicked!");
-            stage.setScene(GameScene.create(stage));
+            stage.setScene(GameScene.create(stage, stage.getScene().getWidth(), stage.getScene().getHeight()));
         });
 
         root.getChildren().addAll(title, subtitle, startButton);
