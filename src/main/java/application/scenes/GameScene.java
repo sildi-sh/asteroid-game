@@ -25,6 +25,8 @@ public class GameScene {
     private static int asteroidCount = 0;
     private static long lastAsteroidSpawn = 0;
     private static final long ASTEROID_SPAWN_INTERVAL = 5_000_000_000L;
+    private static double lastWidth;
+    private static double lastHeight;
 
     public static Scene create(Stage stage, double width, double height) {
         Pane root = new Pane();
@@ -35,8 +37,8 @@ public class GameScene {
         root.prefWidthProperty().bind(scene.widthProperty());
         root.prefHeightProperty().bind(scene.heightProperty());
 
-        final double initialWidth = scene.getWidth();
-        final double initialHeight = scene.getHeight();
+        lastWidth = width;
+        lastHeight = height;
 
         scene.setOnKeyPressed(e -> activeKeys.add(e.getCode()));
         scene.setOnKeyReleased(e -> activeKeys.remove(e.getCode()));
@@ -45,24 +47,20 @@ public class GameScene {
             if (!newVal) activeKeys.clear();
         });
 
-        //Start game
         startGame(width, height, root, scene, stage);
 
-        // Event Listeners for resizing
         scene.widthProperty().addListener((obs, oldVal, newVal) -> {
-            double wRatio = newVal.doubleValue() / initialWidth;
-            double hRatio = scene.getHeight() / initialHeight;
-
-            resizeEntities(wRatio, hRatio);
-            rescaleSpeed(wRatio, hRatio);
+            double wRatio = newVal.doubleValue() / lastWidth;
+            resizeEntities(wRatio, 1.0);
+            rescaleSpeed(wRatio, 1.0);
+            lastWidth = newVal.doubleValue();
         });
 
         scene.heightProperty().addListener((obs, oldVal, newVal) -> {
-            double wRatio = scene.getWidth() / initialWidth; // ← fix
-            double hRatio = newVal.doubleValue() / initialHeight;
-
-            resizeEntities( wRatio,hRatio);
-            rescaleSpeed(wRatio, hRatio);
+            double hRatio = newVal.doubleValue() / lastHeight;
+            resizeEntities(1.0, hRatio);
+            rescaleSpeed(1.0, hRatio);
+            lastHeight = newVal.doubleValue();
         });
 
         return scene;
@@ -72,17 +70,35 @@ public class GameScene {
         double scale = Math.min(wRatio, hRatio);
         for (int i = 0; i < entities.size(); i++) {
             Entity e = entities.get(i);
-            javafx.geometry.Point2D initPos = initialPositions.get(i);
-            e.setPosition(initPos.getX() * wRatio, initPos.getY() * hRatio);
-            e.setSize(initialSizes.get(i) * scale);
+            double newX = initialPositions.get(i).getX() * wRatio;
+            double newY = initialPositions.get(i).getY() * hRatio;
+            double newSize = initialSizes.get(i) * scale;
+            e.setPosition(newX, newY);
+            e.setSize(newSize);
+            initialPositions.set(i, new Point2D(newX, newY));
+            initialSizes.set(i, newSize);
         }
     }
 
     private static void rescaleSpeed(double wRatio, double hRatio) {
         double scale = Math.min(wRatio, hRatio);
         for (int i = 0; i < entities.size(); i++) {
-            entities.get(i).setSpeed(initialSpeeds.get(i) * scale);
+            double newSpeed = initialSpeeds.get(i) * scale;
+            entities.get(i).setSpeed(newSpeed);
+            initialSpeeds.set(i, newSpeed);
         }
+    }
+
+    private static void removeEntity(Entity e, Pane root) {
+        int idx = entities.indexOf(e);
+        if (idx >= 0) {
+            initialPositions.remove(idx);
+            initialSpeeds.remove(idx);
+            initialSizes.remove(idx);
+            entities.remove(idx);
+        }
+        root.getChildren().remove(e.getShape());
+        if (e instanceof Bullet) bullets.remove(e);
     }
 
     private static boolean checkCollision(Entity a, Entity b) {
@@ -116,6 +132,12 @@ public class GameScene {
                     e.wrapAround(scene.getWidth(), scene.getHeight());
 
                     if (e instanceof Bullet && ((Bullet) e).isExpired()) {
+                        int idx = entities.indexOf(e);
+                        if (idx >= 0) {
+                            initialPositions.remove(idx);
+                            initialSpeeds.remove(idx);
+                            initialSizes.remove(idx);
+                        }
                         root.getChildren().remove(e.getShape());
                         bullets.remove((Bullet) e);
                         iterator.remove();
@@ -140,8 +162,6 @@ public class GameScene {
 
                 for (Bullet b : bullets) {
                     if (checkCollision(b, e)) {
-                        root.getChildren().remove(e.getShape());
-                        root.getChildren().remove(b.getShape());
                         toRemove.add(e);
                         toRemove.add(b);
                         asteroidCount--;
@@ -152,10 +172,7 @@ public class GameScene {
         }
 
         for (Entity e : toRemove) {
-            entities.remove(e);
-            if (e instanceof Bullet) {
-                bullets.remove((Bullet) e);
-            }
+            removeEntity(e, root);
         }
     }
 
@@ -169,6 +186,9 @@ public class GameScene {
         player.setDead(true);
         entities.clear();
         bullets.clear();
+        initialPositions.clear();
+        initialSpeeds.clear();
+        initialSizes.clear();
         activeKeys.clear();
         asteroidCount = 0;
         lastAsteroidSpawn = 0;
@@ -201,7 +221,7 @@ public class GameScene {
                 y = Math.random() * height;
             } else {
                 x = Math.random() * width;
-                y = Math.random() < 0.5 ? -20: height + 20;
+                y = Math.random() < 0.5 ? -20 : height + 20;
             }
             double radius = 30 + Math.random() * 40;
             int points = 4 + (int)(Math.random() * 4);
