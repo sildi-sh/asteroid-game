@@ -7,15 +7,13 @@ import java.util.Collections;
 import java.util.Set;
 
 public class Player extends Entity {
-    public boolean isDead() {
-        return dead;
-    }
-
     public void setDead(boolean dead) {
         this.dead = dead;
     }
 
     private boolean dead;
+    private long lastShotTime = 0;
+    private static final long SHOT_COOLDOWN = 1_000_000_000L;
     private final Set<KeyCode> MOVEMENT_KEYS = Set.of(KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT);
 
     public Player(double x, double y, double size, Color color, double speed) {
@@ -39,8 +37,10 @@ public class Player extends Entity {
             return;
         }
         double radians = Math.toRadians(shape.getRotate() - 90);
-        shape.setLayoutX(shape.getLayoutX() + Math.cos(radians) * speed);
-        shape.setLayoutY(shape.getLayoutY() + Math.sin(radians) * speed);
+        x += Math.cos(radians) * speed;
+        y += Math.sin(radians) * speed;
+        shape.setTranslateX(x);
+        shape.setTranslateY(y);
     }
 
     public void rotate(Set<KeyCode> activeKeys){
@@ -57,5 +57,16 @@ public class Player extends Entity {
             double degrees = Math.toDegrees(radians);
             shape.setRotate(degrees + 90);
         }
+    }
+
+    public Bullet shoot(Set<KeyCode> activeKeys, long now) {
+        if (activeKeys.contains(KeyCode.SPACE) && now - lastShotTime > SHOT_COOLDOWN) {
+            lastShotTime = now;
+            double angle = Math.toRadians(shape.getRotate() - 90);
+            double tipX = x + Math.cos(angle) * size;
+            double tipY = y + Math.sin(angle) * size;
+            return new Bullet((int) tipX, (int) tipY, 5, 7, Color.YELLOW, angle);
+        }
+        return null;
     }
 }

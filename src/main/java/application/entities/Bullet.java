@@ -13,7 +13,7 @@ public class Bullet extends Entity{
     }
 
     public boolean isExpired() {
-        return System.currentTimeMillis() - createdAt > 1500; // 1.5 seconds
+        return System.currentTimeMillis() - createdAt > 2000; // 2 seconds
     }
 
     @Override

@@ -41,14 +41,6 @@ public class GameScene {
             if (!newVal) activeKeys.clear();
         });
 
-        Bullet bullet1 = new Bullet(200, 200, 5, 7, Color.YELLOW, 0);
-        Bullet bullet2 = new Bullet(300, 300, 5, 7, Color.YELLOW, Math.PI);
-        Bullet bullet3 = new Bullet(400, 400, 5, 7, Color.YELLOW, Math.PI/2);
-
-        initEntity(bullet1, root, entities, initialPositions, initialSpeeds, initialSizes);
-        initEntity(bullet2, root, entities, initialPositions, initialSpeeds, initialSizes);
-        initEntity(bullet3, root, entities, initialPositions, initialSpeeds, initialSizes);
-
         //Start game
         startGame(width, height, root, scene, stage);
 
@@ -100,6 +92,11 @@ public class GameScene {
             public void handle(long now) {
                 player.move(activeKeys);
                 player.rotate(activeKeys);
+                Bullet bullet = player.shoot(activeKeys, now);
+
+                if (bullet != null) {
+                    initEntity(bullet, root, entities, initialPositions, initialSpeeds, initialSizes);
+                }
 
                 Iterator<Entity> iterator = entities.iterator();
                 while (iterator.hasNext()) {

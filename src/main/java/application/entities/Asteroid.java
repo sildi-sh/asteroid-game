@@ -5,7 +5,7 @@ import javafx.scene.paint.Color;
 public class Asteroid extends Entity {
     private final int points;
     private double[] pointsRadius;
-
+    private final double rotationSpeed = (Math.random() * 2 - 1) * 0.5;
     private final double direction = Math.random() * 2 * Math.PI;
 
     // Constructor generates the asteroid shape immediately
@@ -41,5 +41,6 @@ public class Asteroid extends Entity {
     public void move(){
         shape.setLayoutX(shape.getLayoutX() + Math.cos(direction) * speed);
         shape.setLayoutY(shape.getLayoutY() + Math.sin(direction) * speed);
+        shape.setRotate(shape.getRotate() + rotationSpeed);
     }
 }
