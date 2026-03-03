@@ -56,10 +56,13 @@ public abstract class Entity {
     public void wrapAround(double screenWidth, double screenHeight) {
         javafx.geometry.Bounds bounds = shape.getBoundsInParent();
 
-        if (bounds.getMinX() > screenWidth) shape.setLayoutX(shape.getLayoutX() - screenWidth - bounds.getWidth());
-        if (bounds.getMaxX() < 0) shape.setLayoutX(shape.getLayoutX() + screenWidth + bounds.getWidth());
-        if (bounds.getMinY() > screenHeight) shape.setLayoutY(shape.getLayoutY() - screenHeight - bounds.getHeight());
-        if (bounds.getMaxY() < 0) shape.setLayoutY(shape.getLayoutY() + screenHeight + bounds.getHeight());
+        if (bounds.getMinX() > screenWidth) x -= screenWidth + bounds.getWidth();
+        if (bounds.getMaxX() < 0) x += screenWidth + bounds.getWidth();
+        if (bounds.getMinY() > screenHeight) y -= screenHeight + bounds.getHeight();
+        if (bounds.getMaxY() < 0) y += screenHeight + bounds.getHeight();
+
+        shape.setTranslateX(x);
+        shape.setTranslateY(y);
     }
 
     protected abstract void updateShape();

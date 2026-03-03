@@ -21,6 +21,8 @@ public class GameScene {
     private static final List<Point2D> initialPositions = new ArrayList<>();
     private static final List<Double> initialSpeeds = new ArrayList<>();
     private static final List<Double> initialSizes = new ArrayList<>();
+    private static final List<Bullet> bullets = new ArrayList<>();
+
 
     public static Scene create(Stage stage, double width, double height) {
         Pane root = new Pane();
@@ -81,8 +83,8 @@ public class GameScene {
         }
     }
 
-    private static boolean checkCollision(Player player, Entity entity) {
-        Shape intersection = javafx.scene.shape.Shape.intersect(player.getShape(), entity.getShape());
+    private static boolean checkCollision(Entity a, Entity b) {
+        Shape intersection = Shape.intersect(a.getShape(), b.getShape());
         return intersection.getBoundsInLocal().getWidth() > 0;
     }
 
@@ -98,6 +100,8 @@ public class GameScene {
                     initEntity(bullet, root, entities, initialPositions, initialSpeeds, initialSizes);
                 }
 
+                List<Entity> toRemove = new ArrayList<>();
+
                 Iterator<Entity> iterator = entities.iterator();
                 while (iterator.hasNext()) {
                     Entity e = iterator.next();
@@ -106,6 +110,7 @@ public class GameScene {
 
                     if (e instanceof Bullet && ((Bullet) e).isExpired()) {
                         root.getChildren().remove(e.getShape());
+                        bullets.remove(e);
                         iterator.remove();
                         continue;
                     }
@@ -116,12 +121,26 @@ public class GameScene {
                             this.stop();
                             return;
                         }
+
+                        for (Bullet b : bullets) {
+                            if (checkCollision(b, e)) {
+                                root.getChildren().remove(e.getShape());
+                                root.getChildren().remove(b.getShape());
+                                toRemove.add(e);
+                                toRemove.add(b);
+                                break;
+                            }
+                        }
                     }
+                }
+
+                for (Entity e : toRemove) {
+                    entities.remove(e);
+                    bullets.remove(e);
                 }
             }
         }.start();
     }
-
     private static void startGame(double width, double height, Pane root, Scene scene, Stage stage) {
         Player player = spawnPlayer(width, height, root, entities, initialPositions, initialSpeeds, initialSizes);
         spawnAsteroids(5, width, height, root, entities, initialPositions, initialSpeeds, initialSizes);
@@ -131,6 +150,7 @@ public class GameScene {
     private static void endGame(Player player, Stage stage, Scene scene) {
         player.setDead(true);
         entities.clear();
+        bullets.clear();
         activeKeys.clear();
         stage.setScene(GameOverScene.create(stage, scene.getWidth(), scene.getHeight()));
     }
@@ -141,6 +161,10 @@ public class GameScene {
         initialSpeeds.add(e.getSpeed());
         initialSizes.add(e.getSize());
         entities.add(e);
+
+        if (e instanceof Bullet) {
+            bullets.add((Bullet) e);
+        }
     }
 
     private static Player spawnPlayer(double width, double height, Pane root, List<Entity> entities, List<javafx.geometry.Point2D> initialPositions, List<Double> initialSpeeds, List<Double> initialSizes) {
