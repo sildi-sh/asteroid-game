@@ -22,7 +22,9 @@ public class GameScene {
     private static final List<Double> initialSpeeds = new ArrayList<>();
     private static final List<Double> initialSizes = new ArrayList<>();
     private static final List<Bullet> bullets = new ArrayList<>();
-
+    private static int asteroidCount = 0;
+    private static long lastAsteroidSpawn = 0;
+    private static final long ASTEROID_SPAWN_INTERVAL = 5_000_000_000L;
 
     public static Scene create(Stage stage, double width, double height) {
         Pane root = new Pane();
@@ -97,10 +99,15 @@ public class GameScene {
                 Bullet bullet = player.shoot(activeKeys, now);
 
                 if (bullet != null) {
-                    initEntity(bullet, root, entities, initialPositions, initialSpeeds, initialSizes);
+                    initEntity(bullet, root);
                 }
 
-                List<Entity> toRemove = new ArrayList<>();
+                if (asteroidCount < 5) {
+                    spawnAsteroids(1, scene.getWidth(), scene.getHeight(), root);
+                } else if (now - lastAsteroidSpawn > ASTEROID_SPAWN_INTERVAL) {
+                    spawnAsteroids(1, scene.getWidth(), scene.getHeight(), root);
+                    lastAsteroidSpawn = now;
+                }
 
                 Iterator<Entity> iterator = entities.iterator();
                 while (iterator.hasNext()) {
@@ -110,40 +117,51 @@ public class GameScene {
 
                     if (e instanceof Bullet && ((Bullet) e).isExpired()) {
                         root.getChildren().remove(e.getShape());
-                        bullets.remove(e);
+                        bullets.remove((Bullet) e);
                         iterator.remove();
-                        continue;
-                    }
-
-                    if (e instanceof Asteroid) {
-                        if (checkCollision(player, e)) {
-                            endGame(player, stage, scene);
-                            this.stop();
-                            return;
-                        }
-
-                        for (Bullet b : bullets) {
-                            if (checkCollision(b, e)) {
-                                root.getChildren().remove(e.getShape());
-                                root.getChildren().remove(b.getShape());
-                                toRemove.add(e);
-                                toRemove.add(b);
-                                break;
-                            }
-                        }
                     }
                 }
 
-                for (Entity e : toRemove) {
-                    entities.remove(e);
-                    bullets.remove(e);
-                }
+                handleCollisions(player, stage, scene, root, this);
             }
         }.start();
     }
+
+    private static void handleCollisions(Player player, Stage stage, Scene scene, Pane root, AnimationTimer timer) {
+        List<Entity> toRemove = new ArrayList<>();
+
+        for (Entity e : entities) {
+            if (e instanceof Asteroid) {
+                if (checkCollision(player, e)) {
+                    endGame(player, stage, scene);
+                    timer.stop();
+                    return;
+                }
+
+                for (Bullet b : bullets) {
+                    if (checkCollision(b, e)) {
+                        root.getChildren().remove(e.getShape());
+                        root.getChildren().remove(b.getShape());
+                        toRemove.add(e);
+                        toRemove.add(b);
+                        asteroidCount--;
+                        break;
+                    }
+                }
+            }
+        }
+
+        for (Entity e : toRemove) {
+            entities.remove(e);
+            if (e instanceof Bullet) {
+                bullets.remove((Bullet) e);
+            }
+        }
+    }
+
     private static void startGame(double width, double height, Pane root, Scene scene, Stage stage) {
-        Player player = spawnPlayer(width, height, root, entities, initialPositions, initialSpeeds, initialSizes);
-        spawnAsteroids(5, width, height, root, entities, initialPositions, initialSpeeds, initialSizes);
+        Player player = spawnPlayer(width, height, root);
+        spawnAsteroids(5, width, height, root);
         startGameAnimation(player, scene, stage, root);
     }
 
@@ -152,10 +170,12 @@ public class GameScene {
         entities.clear();
         bullets.clear();
         activeKeys.clear();
+        asteroidCount = 0;
+        lastAsteroidSpawn = 0;
         stage.setScene(GameOverScene.create(stage, scene.getWidth(), scene.getHeight()));
     }
 
-    private static void initEntity(Entity e, Pane root, List<Entity> entities, List<javafx.geometry.Point2D> initialPositions, List<Double> initialSpeeds, List<Double> initialSizes) {
+    private static void initEntity(Entity e, Pane root) {
         root.getChildren().add(e.getShape());
         initialPositions.add(e.getPosition());
         initialSpeeds.add(e.getSpeed());
@@ -167,19 +187,26 @@ public class GameScene {
         }
     }
 
-    private static Player spawnPlayer(double width, double height, Pane root, List<Entity> entities, List<javafx.geometry.Point2D> initialPositions, List<Double> initialSpeeds, List<Double> initialSizes) {
+    private static Player spawnPlayer(double width, double height, Pane root) {
         Player player = new Player(width / 2, height / 2, 25, Color.WHITE, 10.0);
-        initEntity(player, root, entities, initialPositions, initialSpeeds, initialSizes);
+        initEntity(player, root);
         return player;
     }
 
-    private static void spawnAsteroids(int count, double width, double height, Pane root, List<Entity> entities, List<javafx.geometry.Point2D> initialPositions, List<Double> initialSpeeds, List<Double> initialSizes) {
+    private static void spawnAsteroids(int count, double width, double height, Pane root) {
         for (int i = 0; i < count; i++) {
-            double x = Math.random() * width;
-            double y = Math.random() * height;
+            double x, y;
+            if (Math.random() < 0.5) {
+                x = Math.random() < 0.5 ? -20 : width + 20;
+                y = Math.random() * height;
+            } else {
+                x = Math.random() * width;
+                y = Math.random() < 0.5 ? -20: height + 20;
+            }
             double radius = 30 + Math.random() * 40;
             int points = 4 + (int)(Math.random() * 4);
-            initEntity(new Asteroid(x, y, radius, 2.0, Color.GRAY, points), root, entities, initialPositions, initialSpeeds, initialSizes);
+            initEntity(new Asteroid(x, y, radius, 2.0, Color.GRAY, points), root);
         }
+        asteroidCount += count;
     }
 }

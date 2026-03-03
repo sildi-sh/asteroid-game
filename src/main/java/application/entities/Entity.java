@@ -64,7 +64,6 @@ public abstract class Entity {
         shape.setTranslateX(x);
         shape.setTranslateY(y);
     }
-
     protected abstract void updateShape();
     public void move(){};
 }
